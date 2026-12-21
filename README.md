@@ -116,8 +116,14 @@ All project and scan endpoints require `Authorization: Bearer <token>` and are s
 - Auth (`/login`, `/signup`): JWT authentication with inline validation
 - Dashboard (`/app`): Project management, line-numbered Dockerfile editor, Recharts score history
 - Scan Report (`/scans/:id`): Score ring, clickable severity chips, and one-click copyable fixes
+<img width="1918" height="1033" alt="Screenshot 2026-12-21 232756" src="https://github.com/user-attachments/assets/1c34d7c9-9a21-442d-8b12-e679d6cb9172" />
+<img width="1916" height="1016" alt="Screenshot 2026-12-21 232859" src="https://github.com/user-attachments/assets/1e83ae02-6b53-4bd8-a714-c0f3cffbb516" />
+<img width="1893" height="1022" alt="Screenshot 2026-12-21 232934" src="https://github.com/user-attachments/assets/33fa06e2-138d-49ec-b308-fc878d75d9fd" />
+<img width="1897" height="1037" alt="Screenshot 2026-12-21 233003" src="https://github.com/user-attachments/assets/c068d32e-39ab-4466-8d5c-b90c1361682c" />
+<img width="1906" height="1027" alt="Screenshot 2026-12-21 233034" src="https://github.com/user-attachments/assets/5849a12a-cbc5-4a4a-a104-c3c97b8b9c28" />
+<img width="1900" height="1027" alt="Screenshot 2026-12-21 233114" src="https://github.com/user-attachments/assets/6244b18c-2817-4286-ad54-7c232bb77213" />
 
-*(Attach or paste screenshots here)*
+
 
 ## Known Limitations
 
