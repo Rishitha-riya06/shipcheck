@@ -2,26 +2,40 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 
-// Create the Express application instance
+const projectsRouter = require('./routes/projects');
+const scansRouter = require('./routes/scans');
+const ciRouter = require('./routes/ci');
+const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+
 const app = express();
 
-// Add standard HTTP security headers to every response
+// Security HTTP headers
 app.use(helmet());
 
-// Allow cross-origin requests from the React frontend
+// Allow requests from the React frontend
 app.use(
   cors({
     origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   })
 );
 
-// Parse incoming JSON bodies, capped at 100kb to block oversized payloads
+// Parse JSON request bodies, capped at 100kb
 app.use(express.json({ limit: '100kb' }));
 
-// Health check endpoint to verify the API is running
+// Health check
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
-// Export the app without starting the server (so Jest/supertest can import it cleanly)
+// Feature routes
+app.use('/api/projects', projectsRouter);
+app.use('/api', scansRouter);
+app.use('/api/ci', ciRouter);
+
+// 404 handler for unknown routes (must come after all real routes)
+app.use(notFoundHandler);
+
+// Centralized error handler (must be the very last middleware)
+app.use(errorHandler);
+
 module.exports = app;
