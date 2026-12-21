@@ -1,10 +1,19 @@
 const request = require('supertest');
+const jwt = require('jsonwebtoken');
 const app = require('../src/app');
 
 const TEST_CI_KEY = 'test-ci-secret-key';
+const TEST_JWT_SECRET = 'test-jwt-secret-key-for-jest';
+let authToken;
 
 beforeAll(() => {
   process.env.CI_API_KEY = TEST_CI_KEY;
+  process.env.JWT_SECRET = TEST_JWT_SECRET;
+  authToken = jwt.sign(
+    { sub: '507f1f77bcf86cd799439011', email: 'dev@example.com' },
+    TEST_JWT_SECRET,
+    { expiresIn: '7d' }
+  );
 });
 
 describe('API (no database)', () => {
@@ -23,6 +32,7 @@ describe('API (no database)', () => {
   test('POST /api/projects rejects too-short name with 400', async () => {
     const res = await request(app)
       .post('/api/projects')
+      .set('Authorization', `Bearer ${authToken}`)
       .send({ name: 'a' });
 
     expect(res.status).toBe(400);

@@ -1,27 +1,33 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import SignupPage from './pages/SignupPage';
+import AppShell from './components/AppShell';
+import ProtectedRoute from './components/ProtectedRoute';
 import ProjectsPage from './pages/ProjectsPage';
 import ProjectPage from './pages/ProjectPage';
 import ScanResultPage from './pages/ScanResultPage';
+import DocsPage from './pages/DocsPage';
 
 export default function App() {
   return (
-    <div className="app-shell">
-      <header className="header">
-        <div className="header-inner">
-          <Link to="/" className="brand">
-            ShipCheck
-          </Link>
-          <span className="tagline">Dockerfile Readiness Checker</span>
-        </div>
-      </header>
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
 
-      <main className="container">
-        <Routes>
-          <Route path="/" element={<ProjectsPage />} />
-          <Route path="/projects/:id" element={<ProjectPage />} />
-          <Route path="/scans/:id" element={<ScanResultPage />} />
-        </Routes>
-      </main>
-    </div>
+      <Route
+        element={
+          <ProtectedRoute>
+            <AppShell />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/app" element={<ProjectsPage />} />
+        <Route path="/app/docs" element={<DocsPage />} />
+        <Route path="/projects/:id" element={<ProjectPage />} />
+        <Route path="/scans/:id" element={<ScanResultPage />} />
+      </Route>
+    </Routes>
   );
 }

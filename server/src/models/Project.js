@@ -4,22 +4,28 @@ const projectSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Project name is required'],
+      required: true,
       trim: true,
-      minlength: [2, 'Project name must be at least 2 characters'],
-      maxlength: [60, 'Project name must be at most 60 characters'],
-      unique: true,
+      minlength: 2,
+      maxlength: 60,
     },
     description: {
       type: String,
       trim: true,
-      maxlength: [300, 'Description must be at most 300 characters'],
+      maxlength: 300,
       default: '',
     },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
+
+// Project names are unique per user instead of globally across all users
+projectSchema.index({ owner: 1, name: 1 }, { unique: true });
 
 module.exports = mongoose.model('Project', projectSchema);

@@ -3,8 +3,12 @@ const { z } = require('zod');
 const Project = require('../models/Project');
 const Scan = require('../models/Scan');
 const validate = require('../middleware/validate');
+const requireAuth = require('../middleware/auth');
 
 const router = express.Router();
+
+// Protect every project route with JWT authentication
+router.use(requireAuth);
 
 const createProjectSchema = z.object({
   name: z
@@ -20,20 +24,25 @@ const createProjectSchema = z.object({
     .default(''),
 });
 
-// POST /api/projects — create a new project
+// POST /api/projects — create a project owned by req.user.id
 router.post('/', validate(createProjectSchema), async (req, res, next) => {
   try {
-    const project = await Project.create(req.body);
+    const project = await Project.create({
+      ...req.body,
+      owner: req.user.id,
+    });
     return res.status(201).json(project);
   } catch (err) {
     return next(err);
   }
 });
 
-// GET /api/projects — list all projects with their latest scan score
+// GET /api/projects — list only projects owned by req.user.id
 router.get('/', async (req, res, next) => {
   try {
-    const projects = await Project.find().sort({ createdAt: -1 }).lean();
+    const projects = await Project.find({ owner: req.user.id })
+      .sort({ createdAt: -1 })
+      .lean();
 
     const projectsWithLatest = await Promise.all(
       projects.map(async (project) => {
@@ -57,10 +66,14 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// GET /api/projects/:id — get a single project by ID
+// GET /api/projects/:id — get a single project only if owned by req.user.id
 router.get('/:id', async (req, res, next) => {
   try {
-    const project = await Project.findById(req.params.id).lean();
+    const project = await Project.findOne({
+      _id: req.params.id,
+      owner: req.user.id,
+    }).lean();
+
     if (!project) {
       const err = new Error('Project not found');
       err.statusCode = 404;

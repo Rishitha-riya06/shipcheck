@@ -7,10 +7,10 @@ const { parseDockerfile } = require('../rules/parser');
 const { runRules } = require('../rules/rules');
 const { calculateScore, getStatus } = require('../rules/scoring');
 const validate = require('../middleware/validate');
+const requireAuth = require('../middleware/auth');
 
 const router = express.Router();
 
-// Cap scan traffic at 30 requests per minute per IP
 const scanLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 30,
@@ -27,14 +27,19 @@ const createScanSchema = z.object({
     .max(20000, 'Dockerfile must be at most 20000 characters'),
 });
 
-// POST /api/projects/:id/scans — analyze and save a Dockerfile scan
+// POST /api/projects/:id/scans — scan a Dockerfile for a project owned by req.user.id
 router.post(
   '/projects/:id/scans',
+  requireAuth,
   scanLimiter,
   validate(createScanSchema),
   async (req, res, next) => {
     try {
-      const project = await Project.findById(req.params.id).lean();
+      const project = await Project.findOne({
+        _id: req.params.id,
+        owner: req.user.id,
+      }).lean();
+
       if (!project) {
         const err = new Error('Project not found');
         err.statusCode = 404;
@@ -61,10 +66,14 @@ router.post(
   }
 );
 
-// GET /api/projects/:id/scans — list all scans for a project (newest first)
-router.get('/projects/:id/scans', async (req, res, next) => {
+// GET /api/projects/:id/scans — list scans for a project owned by req.user.id
+router.get('/projects/:id/scans', requireAuth, async (req, res, next) => {
   try {
-    const project = await Project.findById(req.params.id).lean();
+    const project = await Project.findOne({
+      _id: req.params.id,
+      owner: req.user.id,
+    }).lean();
+
     if (!project) {
       const err = new Error('Project not found');
       err.statusCode = 404;
@@ -81,8 +90,8 @@ router.get('/projects/:id/scans', async (req, res, next) => {
   }
 });
 
-// GET /api/scans/:id — fetch a single scan report by ID
-router.get('/scans/:id', async (req, res, next) => {
+// GET /api/scans/:id — fetch a single scan only if its parent project belongs to req.user.id
+router.get('/scans/:id', requireAuth, async (req, res, next) => {
   try {
     const scan = await Scan.findById(req.params.id).lean();
     if (!scan) {
@@ -90,6 +99,18 @@ router.get('/scans/:id', async (req, res, next) => {
       err.statusCode = 404;
       return next(err);
     }
+
+    const ownsProject = await Project.exists({
+      _id: scan.project,
+      owner: req.user.id,
+    });
+
+    if (!ownsProject) {
+      const err = new Error('Scan not found');
+      err.statusCode = 404;
+      return next(err);
+    }
+
     return res.status(200).json(scan);
   } catch (err) {
     return next(err);

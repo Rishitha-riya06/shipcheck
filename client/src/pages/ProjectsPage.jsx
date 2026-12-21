@@ -1,14 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import { useToast } from '../context/ToastContext';
 import StatusBadge from '../components/StatusBadge';
+import { EmptyProjectsIllustration } from '../components/Icons';
+
+function ProjectsSkeleton() {
+  return (
+    <div className="project-grid" aria-label="Loading projects">
+      {[1, 2, 3].map((item) => (
+        <div key={item} className="project-card skeleton-card">
+          <div className="skeleton skeleton-title" />
+          <div className="skeleton skeleton-line" />
+          <div className="skeleton skeleton-line short" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function ProjectsPage() {
+  const { addToast } = useToast();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Form state for creating a new project
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState('');
@@ -38,7 +54,6 @@ export default function ProjectsPage() {
     const trimmedName = name.trim();
     const trimmedDesc = description.trim();
 
-    // Quick client-side validation matching backend rules
     if (trimmedName.length < 2 || trimmedName.length > 60) {
       setFormError('Project name must be between 2 and 60 characters.');
       return;
@@ -53,9 +68,11 @@ export default function ProjectsPage() {
       await api.createProject({ name: trimmedName, description: trimmedDesc });
       setName('');
       setDescription('');
+      addToast(`Created project "${trimmedName}"`, 'success');
       await loadProjects();
     } catch (err) {
       setFormError(err.message);
+      addToast(err.message, 'error');
     } finally {
       setCreating(false);
     }
@@ -66,32 +83,38 @@ export default function ProjectsPage() {
       <section className="card">
         <h2>New project</h2>
         <form className="form" onSubmit={handleCreateProject}>
-          <div className="field">
-            <label htmlFor="project-name">Project name</label>
-            <input
-              id="project-name"
-              type="text"
-              placeholder="e.g. billing-api"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={60}
-              required
-            />
+          <div className="form-row">
+            <div className="field">
+              <label htmlFor="project-name">Project name</label>
+              <input
+                id="project-name"
+                type="text"
+                placeholder="e.g. billing-api"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={60}
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="project-desc">Description (optional)</label>
+              <input
+                id="project-desc"
+                type="text"
+                placeholder="Short note about this service"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={300}
+              />
+            </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="project-desc">Description (optional)</label>
-            <input
-              id="project-desc"
-              type="text"
-              placeholder="Short note about this service"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              maxLength={300}
-            />
-          </div>
-
-          {formError && <p className="error-box">{formError}</p>}
+          {formError && (
+            <p className="error-box" role="alert">
+              {formError}
+            </p>
+          )}
 
           <button type="submit" className="btn btn-primary" disabled={creating}>
             {creating ? 'Creating...' : 'Create project'}
@@ -102,13 +125,21 @@ export default function ProjectsPage() {
       <section className="section">
         <h2>Your projects</h2>
 
-        {loading && <p className="muted">Loading projects...</p>}
-        {error && <p className="error-box">{error}</p>}
+        {loading && <ProjectsSkeleton />}
+        {error && (
+          <p className="error-box" role="alert">
+            {error}
+          </p>
+        )}
 
         {!loading && !error && projects.length === 0 && (
-          <p className="empty-box">
-            No projects yet. Create your first project above to start scanning Dockerfiles.
-          </p>
+          <div className="empty-state">
+            <EmptyProjectsIllustration />
+            <h3>No projects yet</h3>
+            <p className="muted">
+              Create your first project above to start scanning Dockerfiles and tracking scores.
+            </p>
+          </div>
         )}
 
         {!loading && !error && projects.length > 0 && (

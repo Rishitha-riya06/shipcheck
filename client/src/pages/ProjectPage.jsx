@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -10,10 +10,11 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { api } from '../api';
+import { useToast } from '../context/ToastContext';
 import StatusBadge from '../components/StatusBadge';
+import { EmptyScansIllustration } from '../components/Icons';
 
-// Deliberately risky Dockerfile so reviewers can test all major rules in one click
-const SAMPLE_DOCKERFILE = [
+const BAD_SAMPLE_DOCKERFILE = [
   'FROM node:20',
   'ENV API_KEY=hardcoded-demo-secret-123',
   'WORKDIR /app',
@@ -24,9 +25,44 @@ const SAMPLE_DOCKERFILE = [
   'CMD ["node", "server.js"]',
 ].join('\n');
 
+const GOOD_SAMPLE_DOCKERFILE = [
+  'FROM node:20.18-alpine AS builder',
+  'WORKDIR /app',
+  'COPY package*.json ./',
+  'RUN npm ci',
+  'COPY . .',
+  '',
+  'FROM node:20.18-alpine',
+  'WORKDIR /app',
+  'ENV NODE_ENV=production',
+  'COPY --from=builder /app /app',
+  'USER node',
+  'EXPOSE 3000',
+  'HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:3000/health || exit 1',
+  'CMD ["node", "server.js"]',
+].join('\n');
+
+function ProjectSkeleton() {
+  return (
+    <div className="page" aria-label="Loading project">
+      <div className="card skeleton-card">
+        <div className="skeleton skeleton-title" />
+        <div className="skeleton skeleton-block" />
+      </div>
+      <div className="card skeleton-card">
+        <div className="skeleton skeleton-title" />
+        <div className="skeleton skeleton-line" />
+        <div className="skeleton skeleton-line short" />
+      </div>
+    </div>
+  );
+}
+
 export default function ProjectPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { addToast } = useToast();
+  const gutterRef = useRef(null);
 
   const [project, setProject] = useState(null);
   const [scans, setScans] = useState([]);
@@ -63,69 +99,109 @@ export default function ProjectPage() {
     setScanError('');
 
     if (!dockerfile.trim()) {
-      setScanError('Please paste a Dockerfile or click "Use sample".');
+      setScanError('Please paste a Dockerfile or click one of the sample buttons.');
       return;
     }
 
     try {
       setScanning(true);
       const report = await api.runScan(id, dockerfile);
-      // Go straight to the new scan result page
+      addToast(`Scan complete: ${report.score}/100`, 'success');
       navigate(`/scans/${report._id}`);
     } catch (err) {
       setScanError(err.message);
+      addToast(err.message, 'error');
     } finally {
       setScanning(false);
     }
   }
 
-  // API returns newest first; reverse a copy for oldest-to-newest chart trend
+  function handleEditorScroll(e) {
+    if (gutterRef.current) {
+      gutterRef.current.scrollTop = e.target.scrollTop;
+    }
+  }
+
+  const lineCount = Math.max(12, dockerfile.split('\n').length);
+
   const chartData = [...scans].reverse().map((scan, index) => ({
     label: `#${index + 1}`,
     date: new Date(scan.createdAt).toLocaleDateString(),
     score: scan.score,
   }));
 
-  if (loading) return <p className="muted">Loading project...</p>;
-  if (error) return <p className="error-box">{error}</p>;
-  if (!project) return <p className="empty-box">Project not found.</p>;
+  if (loading) return <ProjectSkeleton />;
+  if (error) {
+    return (
+      <div className="error-box" role="alert">
+        {error}
+      </div>
+    );
+  }
+  if (!project) return <div className="empty-box">Project not found.</div>;
 
   return (
     <div className="page">
       <div className="breadcrumb">
-        <Link to="/">&larr; Back to projects</Link>
+        <Link to="/app">&larr; Back to projects</Link>
       </div>
 
       <section className="card">
         <h2>{project.name}</h2>
-        {project.description && <p className="muted">{project.description}</p>}
+        {project.description && <p className="muted section-lead">{project.description}</p>}
 
         <form className="form" onSubmit={handleScan}>
           <div className="field-header">
             <label htmlFor="dockerfile-input">Dockerfile content</label>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                setDockerfile(SAMPLE_DOCKERFILE);
-                setScanError('');
-              }}
-            >
-              Use sample
-            </button>
+            <div className="btn-group">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setDockerfile(BAD_SAMPLE_DOCKERFILE);
+                  setScanError('');
+                }}
+              >
+                Use bad sample
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setDockerfile(GOOD_SAMPLE_DOCKERFILE);
+                  setScanError('');
+                }}
+              >
+                Use good sample
+              </button>
+            </div>
           </div>
 
-          <textarea
-            id="dockerfile-input"
-            className="code-input"
-            rows={12}
-            placeholder="Paste your Dockerfile here..."
-            value={dockerfile}
-            onChange={(e) => setDockerfile(e.target.value)}
-            maxLength={20000}
-          />
+          <div className="editor-shell">
+            <div className="line-gutter" ref={gutterRef} aria-hidden="true">
+              {Array.from({ length: lineCount }, (_, idx) => (
+                <div key={idx + 1}>{idx + 1}</div>
+              ))}
+            </div>
+            <textarea
+              id="dockerfile-input"
+              className="code-input editor-textarea"
+              rows={12}
+              wrap="off"
+              spellCheck={false}
+              placeholder="Paste your Dockerfile here..."
+              value={dockerfile}
+              onChange={(e) => setDockerfile(e.target.value)}
+              onScroll={handleEditorScroll}
+              maxLength={20000}
+            />
+          </div>
 
-          {scanError && <p className="error-box">{scanError}</p>}
+          {scanError && (
+            <p className="error-box" role="alert">
+              {scanError}
+            </p>
+          )}
 
           <button type="submit" className="btn btn-primary" disabled={scanning}>
             {scanning ? 'Scanning...' : 'Scan Dockerfile'}
@@ -135,16 +211,29 @@ export default function ProjectPage() {
 
       <section className="card">
         <h2>Score over time</h2>
-        {chartData.length === 0 ? (
-          <p className="empty-box">Run a scan above to see your score history chart.</p>
+        {chartData.length < 2 ? (
+          <div className="empty-state compact">
+            <EmptyScansIllustration />
+            <p className="muted">
+              {chartData.length === 0
+                ? 'Run at least two scans to see how your Dockerfile score improves over time.'
+                : 'You have 1 scan so far. Run one more scan to plot your score trend over time.'}
+            </p>
+          </div>
         ) : (
           <div className="chart-wrap">
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={chartData} margin={{ top: 10, right: 20, bottom: 5, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="label" />
-                <YAxis domain={[0, 100]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="label" stroke="var(--text-muted)" />
+                <YAxis domain={[0, 100]} stroke="var(--text-muted)" />
                 <Tooltip
+                  contentStyle={{
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: '8px',
+                    color: 'var(--text)',
+                  }}
                   formatter={(value) => [`${value}/100`, 'Score']}
                   labelFormatter={(label, payload) =>
                     payload && payload[0] ? `${label} (${payload[0].payload.date})` : label
@@ -153,9 +242,9 @@ export default function ProjectPage() {
                 <Line
                   type="monotone"
                   dataKey="score"
-                  stroke="#2563eb"
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
+                  stroke="var(--accent)"
+                  strokeWidth={2.5}
+                  dot={{ r: 4, fill: 'var(--accent)' }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -176,7 +265,7 @@ export default function ProjectPage() {
                   <th>Score</th>
                   <th>Status</th>
                   <th>Findings</th>
-                  <th></th>
+                  <th>Report</th>
                 </tr>
               </thead>
               <tbody>

@@ -1,0 +1,135 @@
+/* ==========================================================================
+   ShipCheck Design Tokens
+   Dark theme is the default; [data-theme="light"] overrides surface/text vars.
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --sidebar-w: 240px;
+  --topbar-h: 64px;
+  --max-w-landing: 1120px;
+  --max-w-app: 1040px;
+
+  /* Transitions */
+  --ease: 160ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* Brand accents (shared) */
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-text: #60a5fa;
+  --focus-ring: rgba(96, 165, 250, 0.65);
+
+  /* Semantic status (Dark theme defaults) */
+  --ok: #22c55e;
+  --ok-bg: rgba(34, 197, 94, 0.14);
+  --ok-border: rgba(34, 197, 94, 0.35);
+  --ok-text: #4ade80;
+
+  --warn: #f59e0b;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-border: rgba(245, 158, 11, 0.35);
+  --warn-text: #fbbf24;
+
+  --danger: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --danger-border: rgba(239, 68, 68, 0.35);
+  --danger-text: #f87171;
+
+  --low: #60a5fa;
+  --low-bg: rgba(96, 165, 250, 0.14);
+  --low-border: rgba(96, 165, 250, 0.35);
+  --low-text: #93c5fd;
+
+  /* Dark surfaces & ink */
+  --bg: #0b0f17;
+  --bg-elevated: #111827;
+  --surface: #131b2c;
+  --surface-hover: #182236;
+  --surface-subtle: #0f1624;
+  --border: #1f2a40;
+  --border-strong: #2d3c59;
+  --text: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --code-bg: #080c13;
+  --ring-track: #1f2a40;
+  --nav-bg: rgba(11, 15, 23, 0.82);
+  --skeleton-base: #162033;
+  --skeleton-shine: #22304a;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 0 0 1px rgba(59, 130, 246, 0.25), 0 20px 50px rgba(2, 6, 23, 0.6);
+  --hero-gradient: radial-gradient(60% 50% at 50% 0%, rgba(59, 130, 246, 0.18), transparent 70%);
+}
+
+[data-theme='light'] {
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-text: #1d4ed8;
+  --focus-ring: rgba(37, 99, 235, 0.45);
+
+  --ok: #16a34a;
+  --ok-bg: #dcfce7;
+  --ok-border: #bbf7d0;
+  --ok-text: #166534;
+
+  --warn: #d97706;
+  --warn-bg: #fef3c7;
+  --warn-border: #fde68a;
+  --warn-text: #92400e;
+
+  --danger: #dc2626;
+  --danger-bg: #fee2e2;
+  --danger-border: #fecaca;
+  --danger-text: #991b1b;
+
+  --low: #2563eb;
+  --low-bg: #dbeafe;
+  --low-border: #bfdbfe;
+  --low-text: #1e40af;
+
+  --bg: #f8fafc;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #f1f5f9;
+  --surface-subtle: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --code-bg: #0f172a;
+  --ring-track: #e2e8f0;
+  --nav-bg: rgba(248, 250, 252, 0.86);
+  --skeleton-base: #e2e8f0;
+  --skeleton-shine: #f1f5f9;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.1);
+  --shadow-glow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 20px 45px rgba(15, 23, 42, 0.12);
+  --hero-gradient: radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.1), transparent 70%);
+}
